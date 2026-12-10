@@ -6,8 +6,8 @@ const router = Router();
 
 // Public routes
 router.get('/', getAllAnnouncements);
-router.get('/:id', getAnnouncementById);
 router.get('/event/:eventId', getAnnouncementsByEvent);
+router.get('/:id', getAnnouncementById);
 
 // Protected routes
 router.post('/', protect, authorize('admin', 'organizer'), createAnnouncement);

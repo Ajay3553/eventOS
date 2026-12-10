@@ -77,23 +77,23 @@ const updateScore = async (req, res, next) => {
       
       const existingUserEntry = await Leaderboard.findOne({ userId });
       let organization = '';
-      if (existingUserEntry && existingUserEntry.organization) {
-        organization = existingUserEntry.organization;
-      } else if (req.body.organization) {
+      if (req.body.organization) {
         organization = req.body.organization;
+      } else if (existingUserEntry && existingUserEntry.organization) {
+        organization = existingUserEntry.organization;
       }
       
       scoreEntry = await Leaderboard.create({
         eventId,
         userId,
         userName: req.body.userName,
-        score: points || 0,
+        score: Math.max(0, Number(points) || 0),
         achievements: achievements || [],
         organization: organization
       });
     } else {
-      if (points) {
-        scoreEntry.score += points;
+      if (points !== undefined) {
+        scoreEntry.score = Math.max(0, scoreEntry.score + Number(points));
       }
       
       if (achievements && achievements.length > 0) {
@@ -187,7 +187,7 @@ const getTopPerformers = async (req, res, next) => {
 
 const getOrganizationLeaderboard = async (req, res, next) => {
   try {
-    const eventLeaderboard = await Leaderboard.aggregate([
+    const organizationLeaderboard = await Leaderboard.aggregate([
       { $match: { organization: { $exists: true, $ne: '', $ne: null } } },
       {
         $group: {
@@ -212,8 +212,8 @@ const getOrganizationLeaderboard = async (req, res, next) => {
     
     res.status(200).json({
       success: true,
-      count: eventLeaderboard.length,
-      data: eventLeaderboard
+      count: organizationLeaderboard.length,
+      data: organizationLeaderboard
     });
   } catch (error) {
     next(error);

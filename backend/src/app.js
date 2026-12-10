@@ -24,10 +24,8 @@ app.use(helmet());
 // const allowedOrigins = [
 //   process.env.CLIENT_URL,
 //   'http://localhost:5173',
-//   'http://localhost:3000',
-//   // 'https://univento.vercel.app'
+//   'http://localhost:3000'
 // ].filter(Boolean);
-const allowedOrigins = process.env.CLIENT_URL || 'http://localhost:5173' || 'http://localhost:3000';
 
 app.use(cors(
   {

@@ -16,15 +16,79 @@ const eventSchema = new mongoose.Schema({
     type: Date,
     required: [true, 'Event date is required']
   },
+  endDate: {
+    type: Date
+  },
+  registrationDeadline: {
+    type: Date
+  },
   location: {
     type: String,
     required: [true, 'Event location is required'],
+    trim: true
+  },
+  mode: {
+    type: String,
+    enum: ['in-person', 'online', 'hybrid'],
+    default: 'in-person',
+    lowercase: true
+  },
+  meetingLink: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  category: {
+    type: String,
+    enum: [
+      'conference',
+      'workshop',
+      'meetup',
+      'hackathon',
+      'webinar',
+      'concert',
+      'sports',
+      'networking',
+      'cultural',
+      'other'
+    ],
+    default: 'other',
+    lowercase: true,
     trim: true
   },
   capacity: {
     type: Number,
     required: [true, 'Event capacity is required'],
     min: [1, 'Capacity must be at least 1']
+  },
+  isFree: {
+    type: Boolean,
+    default: true
+  },
+  price: {
+    type: Number,
+    default: 0,
+    min: [0, 'Price cannot be negative']
+  },
+  currency: {
+    type: String,
+    default: 'USD',
+    trim: true,
+    uppercase: true
+  },
+  status: {
+    type: String,
+    enum: ['draft', 'published', 'cancelled', 'completed'],
+    default: 'published'
+  },
+  visibility: {
+    type: String,
+    enum: ['public', 'private', 'invite-only'],
+    default: 'public'
+  },
+  hasLeaderboard: {
+    type: Boolean,
+    default: false
   },
   tags: {
     type: [String],
@@ -50,6 +114,11 @@ const eventSchema = new mongoose.Schema({
     registrationDate: {
       type: Date,
       default: Date.now
+    },
+    status: {
+      type: String,
+      enum: ['registered', 'attended', 'cancelled'],
+      default: 'registered'
     },
     specialRequirements: String
   }],
@@ -83,7 +152,7 @@ eventSchema.virtual('isFull').get(function() {
 
 // Virtual for checking if event is past
 eventSchema.virtual('isPast').get(function() {
-  return new Date(this.date) < new Date();
+  return new Date(this.endDate || this.date) < new Date();
 });
 
 // Method to check if a user is registered for this event

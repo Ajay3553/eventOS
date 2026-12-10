@@ -4,7 +4,26 @@ import { Event } from '../models/event.model.js';
 
 const createEvent = async (req, res, next) => {
   try {
-    const { title, description, date, location, capacity, tags, image } = req.body;
+    const {
+      title,
+      description,
+      date,
+      endDate,
+      registrationDeadline,
+      location,
+      mode,
+      meetingLink,
+      category,
+      capacity,
+      isFree,
+      price,
+      currency,
+      status,
+      visibility,
+      hasLeaderboard,
+      tags,
+      image
+    } = req.body;
     const userId = req.user.id;
     
     let organizerName = 'Event Organizer';
@@ -19,8 +38,19 @@ const createEvent = async (req, res, next) => {
       title,
       description,
       date,
-      location,
+      ...(endDate && { endDate }),
+      ...(registrationDeadline && { registrationDeadline }),
+      location: location || (mode === 'online' ? 'Online' : location),
+      ...(mode && { mode }),
+      ...(meetingLink !== undefined && { meetingLink }),
+      ...(category && { category }),
       capacity: parseInt(capacity, 10),
+      ...(isFree !== undefined && { isFree }),
+      ...(price !== undefined && { price: Number(price) }),
+      ...(currency && { currency }),
+      ...(status && { status }),
+      ...(visibility && { visibility }),
+      ...(hasLeaderboard !== undefined && { hasLeaderboard }),
       tags: tags || [],
       createdBy: userId,
       organizerName,
@@ -83,6 +113,34 @@ const getAllEvents = async (req, res, next) => {
     if (req.query.organizer) {
       query.createdBy = req.query.organizer;
     }
+
+    // Filter by category, mode, status, visibility, or free/paid
+    if (req.query.category) {
+      query.category = req.query.category.toLowerCase();
+    }
+    if (req.query.mode) {
+      query.mode = req.query.mode.toLowerCase();
+    }
+    if (req.query.status) {
+      query.status = req.query.status;
+    }
+    if (req.query.visibility) {
+      query.visibility = req.query.visibility;
+    }
+    if (req.query.isFree !== undefined) {
+      query.isFree = req.query.isFree === 'true';
+    }
+
+    // Text search across title, description, location, and tags
+    if (req.query.search) {
+      const searchRegex = new RegExp(req.query.search.trim(), 'i');
+      query.$or = [
+        { title: searchRegex },
+        { description: searchRegex },
+        { location: searchRegex },
+        { tags: searchRegex }
+      ];
+    }
     
     // Get events
     const events = await Event.find(query).sort({ date: 1 });
@@ -138,9 +196,37 @@ const updateEvent = async (req, res, next) => {
       });
     }
     
+    const allowedUpdates = [
+      'title',
+      'description',
+      'date',
+      'endDate',
+      'registrationDeadline',
+      'location',
+      'mode',
+      'meetingLink',
+      'category',
+      'capacity',
+      'isFree',
+      'price',
+      'currency',
+      'status',
+      'visibility',
+      'hasLeaderboard',
+      'tags',
+      'image',
+      'organizerName'
+    ];
+    const updates = {};
+    for (const field of allowedUpdates) {
+      if (req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
+    }
+
     event = await Event.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updates,
       { new: true, runValidators: true }
     );
     
@@ -197,8 +283,24 @@ const registerForEvent = async (req, res, next) => {
       });
     }
     
+    // Check if event is cancelled
+    if (event.status === 'cancelled') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot register for a cancelled event'
+      });
+    }
+
+    // Check if registration deadline has passed
+    if (event.registrationDeadline && new Date() > new Date(event.registrationDeadline)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Registration deadline has passed'
+      });
+    }
+
     // Check if event is in the past
-    if (new Date(event.date) < new Date()) {
+    if (new Date(event.endDate || event.date) < new Date()) {
       return res.status(400).json({
         success: false,
         message: 'Cannot register for past events'

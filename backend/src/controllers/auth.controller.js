@@ -67,9 +67,9 @@ const updateProfile = async (req, res, next) => {
     }
     
     // Update user fields
-    if (firstName) user.firstName = firstName;
-    if (lastName) user.lastName = lastName;
-    if (organization) user.organization = organization;
+    if (firstName !== undefined) user.firstName = firstName;
+    if (lastName !== undefined) user.lastName = lastName;
+    if (organization !== undefined) user.organization = organization;
     
     // Save updated user
     await user.save();
@@ -367,21 +367,13 @@ const googleAuth = async (req, res, next) => {
 
     let user = await User.findOne({ email });
     if (!user) {
-      if (!organization) {
-        return res.status(200).json({
-          success: false,
-          message: 'organization is required',
-          needOrganization: true,
-          googleProfile: { email, firstName: given_name, lastName: family_name, photo: picture }
-        });
-      }
       const randomPassword = crypto.randomBytes(16).toString('hex') + 'Aa1!';
       user = await User.create({
-        firstName: given_name,
-        lastName: family_name,
+        firstName: given_name || 'User',
+        lastName: family_name || 'Account',
         email,
         password: randomPassword,
-        organization
+        ...(organization && { organization })
       });
     } else if (!user.organization && organization) {
       user.organization = organization;

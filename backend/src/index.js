@@ -5,7 +5,7 @@ import connectDB from './db/connectDB.js';
 import {initializeSocket} from './socket/socket.js';
 
 dotenv.config({
-  path: './env'
+  path: './.env'
 });
 
 const PORT = process.env.PORT || 8000;
