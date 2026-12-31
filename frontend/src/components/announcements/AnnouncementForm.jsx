@@ -72,7 +72,7 @@ const AnnouncementForm = () => {
   const fetchEvents = async () => {
     try {
       const response = await eventService.getAllEvents();
-      setEvents(response.data);
+      setEvents(response.data.filter(event => user.role === 'admin' || event.createdBy === (user.id || user._id)));
     } catch (err) {
       console.error('Failed to fetch events:', err);
     }
@@ -184,7 +184,8 @@ const AnnouncementForm = () => {
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label="Related Event (Optional)"
+                  label={user.role === 'admin' ? 'Related Event (Optional)' : 'Your event'}
+                  required={user.role !== 'admin'}
                   helperText="Leave empty for general announcements"
                 />
               )}

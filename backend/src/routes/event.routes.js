@@ -1,15 +1,15 @@
 import { Router } from 'express';
 import { createEvent, getAllEvents, getEventById, updateEvent, deleteEvent, registerForEvent, cancelRegistration, getEventParticipants } from '../controllers/event.controller.js';
-import { protect, authorize } from '../middleware/auth.middleware.js';
+import { protect, optionalAuth } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
 // Public routes
-router.get('/', getAllEvents);
-router.get('/:id', getEventById);
+router.get('/', optionalAuth, getAllEvents);
+router.get('/:id', optionalAuth, getEventById);
 
 // Protected routes
-router.post('/', protect, authorize('organizer', 'admin'), createEvent);
+router.post('/', protect, createEvent);
 router.put('/:id', protect, updateEvent);
 router.delete('/:id', protect, deleteEvent);
 

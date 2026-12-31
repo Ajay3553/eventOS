@@ -22,18 +22,8 @@ const protect = async (req, res, next) => {
       // Find user in database
       const user = await User.findById(decoded.id).select('-password');
 
-      if (!user) {
-        // In case user was deleted but token is valid
-        req.user = decoded;
-      } else {
-        req.user = user;
-      }
-
-      // Ensure req.user.id is always available
-      if (req.user && !req.user.id && req.user._id) {
-        req.user.id = req.user._id.toString();
-      }
-
+      if (!user) return next(new ApiError(401, 'Account no longer exists'));
+      req.user = user;
       next();
     } catch (err) {
       return next(new ApiError(401, 'Not authorized to access this route - Invalid or expired token'));
@@ -65,6 +55,9 @@ const authorize = (...roles) => {
     next();
   };
 };
+
+export const optionalAuth = (req, res, next) =>
+  req.headers.authorization ? protect(req, res, next) : next();
 
 export{
   protect,

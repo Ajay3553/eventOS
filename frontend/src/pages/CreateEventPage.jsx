@@ -11,7 +11,7 @@ const CreateEventPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const canCreateEvent = user && (user.role === 'organizer' || user.role === 'admin');
+  const canCreateEvent = Boolean(user);
 
   const initialEventData = {
     title: '',
@@ -52,7 +52,6 @@ const CreateEventPage = () => {
         registrationDeadline: eventData.registrationDeadline
           ? new Date(eventData.registrationDeadline).toISOString()
           : undefined,
-        organizerName: user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Organizer',
       };
       delete combinedData.time;
 
@@ -76,7 +75,7 @@ const CreateEventPage = () => {
         <ShieldAlert className="h-10 w-10 text-rose-500 mx-auto" />
         <h2 className="mt-4 font-display text-xl font-bold text-slate-900">Access Denied</h2>
         <p className="mt-2 text-sm text-slate-600">
-          Only organizers and administrators can create events.
+          Sign in to create an event.
         </p>
         <Link to="/events" className="mt-6 inline-block text-sm font-semibold text-indigo-600 hover:text-indigo-700">
           Back to Events
@@ -96,7 +95,7 @@ const CreateEventPage = () => {
         <div className="px-6 py-5 border-b border-slate-100">
           <h1 className="font-display text-2xl font-bold text-slate-900">Create New Event</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Configure event details, mode, ticketing, and visibility.
+            You'll be the organizer. You can manage registrations, publish updates and track scores.
           </p>
         </div>
 

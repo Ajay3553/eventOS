@@ -1,3 +1,5 @@
+import { Event } from '../models/event.model.js';
+import { canManageEvent } from '../utils/eventAccess.js';
 import { Leaderboard } from '../models/leaderboard.model.js';
 
 
@@ -65,31 +67,21 @@ const updateScore = async (req, res, next) => {
     const { eventId, userId } = req.params;
     const { points, achievements } = req.body;
     
+    const event = await Event.findById(eventId);
+    if (!event) return res.status(404).json({ message: 'Event not found' });
+    if (!canManageEvent(req.user, event)) return res.status(403).json({ message: 'Only the organizer or admin can score this event' });
+    const participant = event.participants.find(p => String(p.userId) === userId);
+    if (!participant) return res.status(400).json({ message: 'Participant is not registered' });
+
     let scoreEntry = await Leaderboard.findOne({ eventId, userId });
-    
     if (!scoreEntry) {
-      if (!req.body.userName) {
-        return res.status(400).json({
-          success: false,
-          message: 'userName is required when creating a new score entry'
-        });
-      }
-      
-      const existingUserEntry = await Leaderboard.findOne({ userId });
-      let organization = '';
-      if (req.body.organization) {
-        organization = req.body.organization;
-      } else if (existingUserEntry && existingUserEntry.organization) {
-        organization = existingUserEntry.organization;
-      }
-      
       scoreEntry = await Leaderboard.create({
         eventId,
         userId,
-        userName: req.body.userName,
+        userName: participant.name,
         score: Math.max(0, Number(points) || 0),
         achievements: achievements || [],
-        organization: organization
+        organization: participant.organization
       });
     } else {
       if (points !== undefined) {

@@ -23,7 +23,6 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
   const location = useLocation();
 
   const isAdmin = user && user.role === 'admin';
-  const isOrganizer = user && user.role === 'organizer';
 
   const isActive = (path) =>
     location.pathname === path || location.pathname.startsWith(`${path}/`);
@@ -32,12 +31,8 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
     ...(isAdmin
       ? [{ to: '/admindashboard', label: 'Admin Console', icon: ShieldCheck }]
       : []),
-    ...(isOrganizer
-      ? [{ to: '/organizerdashboard', label: 'Organizer Hub', icon: LayoutDashboard }]
-      : []),
-    ...(!isAdmin && !isOrganizer
-      ? [{ to: '/home', label: 'Home', icon: Home }]
-      : []),
+    { to: '/home', label: 'Home', icon: Home },
+    { to: '/organizerdashboard', label: 'Organizer Hub', icon: LayoutDashboard },
     { to: '/events', label: 'Events', icon: CalendarDays },
     { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
     { to: '/announcements', label: 'Announcements', icon: Megaphone },

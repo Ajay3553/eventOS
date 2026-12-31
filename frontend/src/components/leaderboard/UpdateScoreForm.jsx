@@ -22,7 +22,6 @@ import {
     Typography,
 } from "@mui/material";
 import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
 import { eventService, leaderboardService } from "../../services";
 
 const ITEM_HEIGHT = 48;
@@ -56,7 +55,6 @@ const achievementOptions = [
 ];
 
 const UpdateScoreForm = ({ eventId, onScoreUpdated }) => {
-  const { user } = useSelector((state) => state.auth);
   const [participants, setParticipants] = useState([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -297,20 +295,6 @@ const UpdateScoreForm = ({ eventId, onScoreUpdated }) => {
       setSubmitting(false);
     }
   };
-
-  // Check if user has permission to update scores
-  const hasPermission = () => {
-    if (!user) return false;
-    return user.role === "admin" || user.role === "organizer";
-  };
-
-  if (!hasPermission()) {
-    return (
-      <Alert severity="warning">
-        You don't have permission to update participant scores.
-      </Alert>
-    );
-  }
 
   return (
     <Paper elevation={3} sx={{ p: 3, borderRadius: 2 }}>

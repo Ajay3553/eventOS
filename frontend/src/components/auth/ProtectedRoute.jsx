@@ -22,47 +22,11 @@ const ProtectedRoute = () => {
     return <Navigate to="/login" replace />;
   }
 
-  // Role-based routing
-  if (user) {
-    // Allow all authenticated users to access event routes and profile page
-    if (location.pathname.includes('/events') || location.pathname.includes('/profile')) {
-      return <Outlet />;
-    }
-    
-    // If user is admin and trying to access non-admin routes (except events and profile)
-    if (user.role === 'admin' && 
-        !location.pathname.includes('/admindashboard') && 
-        !location.pathname.includes('/events') && 
-        !location.pathname.includes('/profile') &&
-        !location.pathname.includes('/announcements') &&
-        !location.pathname.includes('/leaderboard') &&
-        !location.pathname.includes('/settings') &&
-        !location.pathname.includes('/system-settings')
-      ) {
-      return <Navigate to="/admindashboard" replace />;
-    }
-    
-    // If user is organizer and trying to access non-organizer routes (except events and profile)
-    if (user.role === 'organizer' && 
-        !location.pathname.includes('/organizerdashboard') && 
-        !location.pathname.includes('/events') && 
-        !location.pathname.includes('/profile') &&
-        !location.pathname.includes('/announcements') &&
-        !location.pathname.includes('/leaderboard') &&
-        !location.pathname.includes('/settings')
-      ) {
-      return <Navigate to="/organizerdashboard" replace />;
-    }
-    
-    // If user is participant and trying to access admin or organizer routes
-    if (user.role === 'participant' && 
-        (location.pathname.includes('/admindashboard') || 
-         location.pathname.includes('/organizerdashboard'))) {
-      return <Navigate to="/home" replace />;
-    }
-  }
+  const adminOnly = ['/admindashboard', '/system-settings'].includes(
+    location.pathname.toLowerCase().replace(/\/+$/, '')
+  );
+  if (adminOnly && user.role !== 'admin') return <Navigate to="/home" replace />;
 
-  // Render the protected content
   return <Outlet />;
 };
 

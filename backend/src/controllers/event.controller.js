@@ -1,3 +1,4 @@
+import { canManageEvent, eventSummary } from '../utils/eventAccess.js';
 import { Announcement } from '../models/announcement.model.js';
 import { Event } from '../models/event.model.js';
 
@@ -26,13 +27,8 @@ const createEvent = async (req, res, next) => {
     } = req.body;
     const userId = req.user.id;
     
-    let organizerName = 'Event Organizer';
-    if (req.body.organizerName) {
-      organizerName = req.body.organizerName;
-    } else if (req.user.firstName && req.user.lastName) {
-      organizerName = `${req.user.firstName} ${req.user.lastName}`;
-    }
-    
+    const organizerName = [req.user.firstName, req.user.lastName].filter(Boolean).join(' ') || 'Organizer';
+
     // Create new event
     const event = await Event.create({
       title,
@@ -57,29 +53,31 @@ const createEvent = async (req, res, next) => {
       image: image || ''
     });
     
-    // Automatically create announcement and emit real-time notification
-    try {
-      const announcement = await Announcement.create({
-        title: `New Event: ${title}`,
-        content: `A new event '${title}' has been announced by ${organizerName}.`,
-        eventId: event._id,
-        priority: 'high',
-        createdBy: userId,
-        creatorName: organizerName,
-        isPublished: true
-      });
+    // Only advertise published public events.
+    if (event.status === 'published' && event.visibility === 'public') {
+      try {
+        const announcement = await Announcement.create({
+          title: `New Event: ${title}`,
+          content: `A new event '${title}' has been announced by ${organizerName}.`,
+          eventId: event._id,
+          priority: 'high',
+          createdBy: userId,
+          creatorName: organizerName,
+          isPublished: true
+        });
 
-      if (req.io) {
-        req.io.emit('newAnnouncement', { announcement });
+        if (req.io) {
+          req.io.emit('newAnnouncement', { announcement });
+        }
+      } catch (announceErr) {
+        console.error('Failed to announce new event:', announceErr.message);
       }
-    } catch (announceErr) {
-      console.error('Failed to announce new event:', announceErr.message);
     }
     
     res.status(201).json({
       success: true,
       message: 'Event created successfully',
-      data: event
+      data: eventSummary(event, req.user)
     });
   } catch (error) {
     next(error);
@@ -148,7 +146,7 @@ const getAllEvents = async (req, res, next) => {
     res.status(200).json({
       success: true,
       count: events.length,
-      data: events
+      data: events.map(event => eventSummary(event, req.user))
     });
   } catch (error) {
     next(error);
@@ -169,7 +167,7 @@ const getEventById = async (req, res, next) => {
     
     res.status(200).json({
       success: true,
-      data: event
+      data: eventSummary(event, req.user)
     });
   } catch (error) {
     next(error);
@@ -189,7 +187,7 @@ const updateEvent = async (req, res, next) => {
     }
     
     // Check if user is authorized to update this event
-    if (event.createdBy.toString() !== req.user.id.toString() && req.user.role !== 'admin') {
+    if (!canManageEvent(req.user, event)) {
       return res.status(403).json({
         success: false,
         message: 'Not authorized to update this event'
@@ -214,8 +212,7 @@ const updateEvent = async (req, res, next) => {
       'visibility',
       'hasLeaderboard',
       'tags',
-      'image',
-      'organizerName'
+      'image'
     ];
     const updates = {};
     for (const field of allowedUpdates) {
@@ -233,7 +230,7 @@ const updateEvent = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: 'Event updated successfully',
-      data: event
+      data: eventSummary(event, req.user)
     });
   } catch (error) {
     next(error);
@@ -252,7 +249,7 @@ const deleteEvent = async (req, res, next) => {
       });
     }
     
-    if (event.createdBy.toString() !== req.user.id.toString() && req.user.role !== 'admin') {
+    if (!canManageEvent(req.user, event)) {
       return res.status(403).json({
         success: false,
         message: 'Not authorized to delete this event'
@@ -283,6 +280,10 @@ const registerForEvent = async (req, res, next) => {
       });
     }
     
+    if (String(event.createdBy) === req.user.id) {
+      return res.status(403).json({ success: false, message: 'You already organize this event' });
+    }
+
     // Check if event is cancelled
     if (event.status === 'cancelled') {
       return res.status(400).json({
@@ -339,7 +340,7 @@ const registerForEvent = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: 'Successfully registered for event',
-      data: event
+      data: eventSummary(event, req.user)
     });
   } catch (error) {
     next(error);
@@ -374,7 +375,7 @@ const cancelRegistration = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: 'Registration cancelled successfully',
-      data: event
+      data: eventSummary(event, req.user)
     });
   } catch (error) {
     next(error);
@@ -393,13 +394,7 @@ const getEventParticipants = async (req, res, next) => {
       });
     }
     
-    const isAuthorized = 
-      event.createdBy.toString() === req.user.id.toString() ||
-      req.user.role === 'admin' ||
-      req.user.role === 'organizer' ||
-      event.isUserRegistered(req.user.id);
-      
-    if (!isAuthorized) {
+    if (!canManageEvent(req.user, event)) {
       return res.status(403).json({
         success: false,
         message: 'Not authorized to view participants'

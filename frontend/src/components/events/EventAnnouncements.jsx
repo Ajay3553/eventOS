@@ -31,7 +31,6 @@ import {
   Delete as DeleteIcon
 } from '@mui/icons-material';
 import { formatDistanceToNow } from 'date-fns';
-import { useAuth } from '../../context/AuthContext';
 
 const priorityColors = {
   low: 'info',
@@ -40,7 +39,7 @@ const priorityColors = {
 };
 
 // eslint-disable-next-line no-unused-vars
-const EventAnnouncements = ({ eventId, eventTitle }) => {
+const EventAnnouncements = ({ eventId, eventTitle, canModify }) => {
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -56,12 +55,8 @@ const EventAnnouncements = ({ eventId, eventTitle }) => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
   
-  const { user } = useAuth();
   const { socket, connected, joinEventRoom, leaveEventRoom } = useSocket();
   
-  const isAdmin = user?.role === 'admin';
-  const isOrganizer = user?.role === 'organizer';
-  const canModify = isAdmin || isOrganizer;
 
   useEffect(() => {
     fetchAnnouncements();
@@ -86,7 +81,7 @@ const EventAnnouncements = ({ eventId, eventTitle }) => {
     // Listen for new announcements
     const handleNewAnnouncement = (data) => {
       if (data.announcement.eventId === eventId) {
-        setAnnouncements(prev => [data.announcement, ...prev]);
+        setAnnouncements(prev => [data.announcement, ...prev.filter(item => item._id !== data.announcement._id)]);
       }
     };
 
@@ -159,6 +154,7 @@ const EventAnnouncements = ({ eventId, eventTitle }) => {
         await announcementService.createAnnouncement(formData);
       }
       handleCloseDialog();
+      await fetchAnnouncements();
     } catch (err) {
       setError(err.message || 'Failed to save announcement');
     }

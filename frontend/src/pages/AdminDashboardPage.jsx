@@ -61,7 +61,7 @@ const AdminDashboardPage = () => {
         
         // Calculate total registrations
         const registrations = events.reduce((total, event) => {
-          return total + (event.participants ? event.participants.length : 0);
+          return total + (event.participantCount ?? 0);
         }, 0);
         
         setStats({

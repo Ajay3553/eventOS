@@ -1,16 +1,16 @@
 import { Router } from 'express';
 import { createAnnouncement, getAllAnnouncements, getAnnouncementById, updateAnnouncement, deleteAnnouncement, getAnnouncementsByEvent } from '../controllers/announcement.controller.js';
-import { protect, authorize } from '../middleware/auth.middleware.js';
+import { protect, optionalAuth } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
 // Public routes
-router.get('/', getAllAnnouncements);
-router.get('/event/:eventId', getAnnouncementsByEvent);
-router.get('/:id', getAnnouncementById);
+router.get('/', optionalAuth, getAllAnnouncements);
+router.get('/event/:eventId', optionalAuth, getAnnouncementsByEvent);
+router.get('/:id', optionalAuth, getAnnouncementById);
 
 // Protected routes
-router.post('/', protect, authorize('admin', 'organizer'), createAnnouncement);
+router.post('/', protect, createAnnouncement);
 router.put('/:id', protect, updateAnnouncement);
 router.delete('/:id', protect, deleteAnnouncement);
 

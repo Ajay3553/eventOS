@@ -29,7 +29,7 @@ const ParticipantScore = ({ eventId }) => {
         setLoading(true);
         setError(null);
         
-        const data = await leaderboardService.getParticipantScore(eventId, user._id);
+        const data = await leaderboardService.getParticipantScore(eventId, user.id || user._id);
         setScoreData(data);
       } catch (err) {
         console.error('Error fetching participant score:', err);

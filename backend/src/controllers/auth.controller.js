@@ -7,7 +7,6 @@ import { generateRefreshToken, generateToken, verifyRefreshToken } from '../util
 
 const register = async (req, res, next) => {
   try {
-    console.log(req.body);
     const { firstName, lastName, email, password, organization } = req.body;
     // Check if user already exists
     const existingUser = await User.findOne({ email });

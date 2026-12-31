@@ -32,8 +32,7 @@ const AnnouncementsPage = () => {
   const [publishedFilter, setPublishedFilter] = useState('all');
 
   const isAdmin = user?.role === 'admin';
-  const isOrganizer = user?.role === 'organizer';
-  const canCreateAnnouncement = isAdmin || isOrganizer;
+  const canCreateAnnouncement = isAdmin;
 
   const handleTabChange = (event, newValue) => setTabValue(newValue);
   const handleCreateAnnouncement = () => navigate('/announcements/create');
@@ -41,7 +40,7 @@ const AnnouncementsPage = () => {
   const getFilterParams = () => {
     const params = {};
     if (priorityFilter !== 'all') params.priority = priorityFilter;
-    if (publishedFilter !== 'all' && (isAdmin || isOrganizer)) {
+    if (publishedFilter !== 'all' && isAdmin) {
       params.isPublished = publishedFilter === 'published';
     }
     return params;
@@ -118,7 +117,7 @@ const AnnouncementsPage = () => {
               </Select>
             </FormControl>
 
-            {(isAdmin || isOrganizer) && (
+            {isAdmin && (
               <FormControl size="small" sx={{ minWidth: 160 }}>
                 <InputLabel>Status</InputLabel>
                 <Select

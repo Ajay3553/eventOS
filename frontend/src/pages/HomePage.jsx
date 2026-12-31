@@ -94,7 +94,7 @@ const HomePage = () => {
     );
   }
 
-  const canCreate = user && (user.role === 'organizer' || user.role === 'admin');
+  const canCreate = Boolean(user);
 
   return (
     <div className="space-y-8">
@@ -236,7 +236,7 @@ const HomePage = () => {
                         <div className="flex items-center justify-between pt-2">
                           <span className="inline-flex items-center gap-1.5 text-slate-500">
                             <Users className="w-4 h-4 text-slate-400" />
-                            {event.participants?.length || 0} / {event.capacity}
+                            {event.participantCount ?? 0} / {event.capacity}
                           </span>
                           <Link
                             to={`/events/${event._id}`}

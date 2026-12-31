@@ -46,8 +46,6 @@ const AnnouncementList = ({ eventId, showControls = false }) => {
   const navigate = useNavigate();
 
   const isAdmin = user?.role === 'admin';
-  const isOrganizer = user?.role === 'organizer';
-  const canModify = isAdmin || isOrganizer;
 
   useEffect(() => {
     fetchAnnouncements();
@@ -211,7 +209,7 @@ const AnnouncementList = ({ eventId, showControls = false }) => {
              </Box>
      
              {/* Controls */}
-             {showControls && canModify && (
+             {showControls && (isAdmin || (announcement.eventId && announcement.createdBy === (user?.id || user?._id))) && (
                <Stack direction="row" spacing={1}>
                  <IconButton
                    size="small"

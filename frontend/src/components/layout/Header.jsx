@@ -13,7 +13,7 @@ const Header = ({ toggleSidebar, sidebarOpen }) => {
     navigate('/login');
   };
 
-  const canCreate = user && (user.role === 'organizer' || user.role === 'admin');
+  const canCreate = Boolean(user);
 
   return (
     <header className="bg-white/85 backdrop-blur-md border-b border-slate-200/80 text-slate-900">

@@ -4,9 +4,11 @@ import { ArrowRight, CalendarDays, Globe, MapPin, Trophy, Users } from 'lucide-r
 // import { HoverCard } from '../components/common/MotionPrimitives';
 import { HoverCard } from '../common/MotionPrimitives';
 
-const DEFAULT_EVENT_IMAGE = '/images/default-event.jpg';
+import { useAuth } from '../../context';
 
 const EventCard = ({ event }) => {
+  const { user } = useAuth();
+  const owner = user && event.createdBy === (user.id || user._id);
   const formatDate = (dateString) => {
     const options = { year: 'numeric', month: 'short', day: 'numeric' };
     return new Date(dateString).toLocaleDateString(undefined, options);
@@ -52,15 +54,19 @@ const EventCard = ({ event }) => {
   return (
     <HoverCard className="h-full">
       <div className="h-full flex flex-col rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-xs hover:shadow-md transition-shadow">
-        <div className="relative h-44 bg-slate-100 overflow-hidden">
-          <img
-            src={event.image || DEFAULT_EVENT_IMAGE}
-            alt={event.title}
-            onError={(e) => {
-              e.currentTarget.src = DEFAULT_EVENT_IMAGE;
-            }}
-            className="h-full w-full object-cover"
-          />
+        <div className="relative h-44 bg-gradient-to-br from-indigo-900 via-indigo-600 to-cyan-500 overflow-hidden">
+          <CalendarDays aria-hidden="true" className="absolute -bottom-9 right-5 w-40 h-40 text-white/20 -rotate-12" />
+          {event.image && <img
+            src={event.image}
+            alt=""
+            onError={e => { e.currentTarget.hidden = true; }}
+            className="relative h-full w-full object-cover"
+          />}
+          {(owner || event.isRegistered) && (
+            <span className="absolute bottom-3 left-3 rounded-lg bg-white px-3 py-1 text-xs font-bold text-indigo-800 shadow-sm">
+              {owner ? 'Organizer' : 'Registered participant'}
+            </span>
+          )}
           <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
             <span className="rounded-full bg-slate-950/75 backdrop-blur-md px-2.5 py-0.5 text-[11px] font-semibold capitalize text-white">
               {event.category || 'event'}
@@ -109,7 +115,7 @@ const EventCard = ({ event }) => {
             <div className="flex items-center gap-2">
               <Users className="w-4 h-4 text-slate-400 shrink-0" />
               <span>
-                {event.participants ? `${event.participants.length} / ${event.capacity}` : `0 / ${event.capacity}`} registered
+                {event.participantCount ?? 0} / {event.capacity} registered
               </span>
             </div>
           </div>

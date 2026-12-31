@@ -120,7 +120,7 @@ const ProfilePage = () => {
         return (
           <div className="mt-6 p-4 bg-green-50 rounded-lg border border-green-200">
             <h3 className="text-lg font-semibold text-green-800 mb-2">Participant Information</h3>
-            <p className="text-green-700 mb-2">As a participant, you can register for and attend events.</p>
+            <p className="text-green-700 mb-2">You organize events you create and can join other events as a participant.</p>
             <ul className="list-disc list-inside text-green-600 ml-2">
               <li>Browse and register for events</li>
               <li>View your registered events</li>

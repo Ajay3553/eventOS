@@ -81,7 +81,7 @@ const LeaderboardPage = () => {
   // Check if user is registered for this event
   const isUserRegistered = () => {
     if (!isAuthenticated || !user || !event) return false;
-    return event.participants?.some(participant => participant === user._id);
+    return event.isRegistered;
   };
 
   return (
@@ -150,7 +150,7 @@ const LeaderboardPage = () => {
             )}
             
             {/* Score update form for organizers/admins */}
-            {isAuthenticated && user && (user.role === 'admin' || user.role === 'organizer') && (
+            {isAuthenticated && user && event?._id === eventId && (user.role === 'admin' || event.createdBy === (user.id || user._id)) && (
               <Box mb={4}>
                 <UpdateScoreForm 
                   eventId={eventId} 

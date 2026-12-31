@@ -40,20 +40,6 @@ const initializeSocket = (server, app) => {
       console.log(`Socket ${socket.id} left room: event-${eventId}`);
     });
 
-    // Join user role room
-    socket.on('joinUserRole', (role) => {
-      if (['admin', 'organizer', 'participant'].includes(role)) {
-        socket.join(`role-${role}`);
-        console.log(`Socket ${socket.id} joined room: role-${role}`);
-      }
-    });
-
-    // Test-only manual broadcast trigger
-    socket.on('testTriggerAnnouncement', ({ announcement }) => {
-      console.log('[SOCKET] Triggering test announcement broadcast');
-      io.to(`event-${announcement.eventId}`).emit('newAnnouncement', { announcement });
-    });
-
     socket.on('disconnect', () => {
       console.log(`🔌 [Socket.io] Client disconnected: ${socket.id}`);
     });
@@ -82,15 +68,8 @@ const initializeSocket = (server, app) => {
     });
   });
 
-  // Express middleware to attach socket instances to req
-  if (app) {
-    app.use((req, res, next) => {
-      req.io = io;
-      req.leaderboardIO = leaderboardIO;
-      next();
-    });
-  }
-
+  app.locals.io = io;
+  app.locals.leaderboardIO = leaderboardIO;
   return { io, leaderboardIO };
 };
 

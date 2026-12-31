@@ -46,6 +46,12 @@ import announcementRoutes from './routes/announcement.routes.js';
 import leaderboardRoutes from './routes/leaderboard.routes.js';
 import settingsRoutes from './routes/settings.routes.js';
 
+app.use((req, res, next) => {
+  req.io = app.locals.io;
+  req.leaderboardIO = app.locals.leaderboardIO;
+  next();
+});
+
 // Mount Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);

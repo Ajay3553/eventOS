@@ -1,3 +1,12 @@
+import { Event } from '../models/event.model.js';
+import { canManageEvent } from '../utils/eventAccess.js';
+
+async function mayPublish(user, eventId) {
+  if (!eventId) return user?.role === 'admin';
+  if (!user || !/^[a-f0-9]{24}$/i.test(String(eventId))) return false;
+  return canManageEvent(user, await Event.findById(String(eventId)));
+}
+
 import {Announcement} from '../models/announcement.model.js';
 
 const createAnnouncement = async (req, res, next) => {
@@ -5,14 +14,11 @@ const createAnnouncement = async (req, res, next) => {
     const { title, content, eventId, priority, isPublished } = req.body;
     const userId = req.user.id;
     
-    let creatorName = req.body.creatorName;
-    if (!creatorName && req.user && req.user.firstName && req.user.lastName) {
-      creatorName = `${req.user.firstName} ${req.user.lastName}`;
+    if ((eventId && typeof eventId !== 'string') || !(await mayPublish(req.user, eventId))) {
+      return res.status(403).json({ message: 'Choose an event you organize' });
     }
-    if (!creatorName) {
-      creatorName = 'System';
-    }
-    
+    const creatorName = [req.user.firstName, req.user.lastName].filter(Boolean).join(' ') || 'Organizer';
+
     const announcement = await Announcement.create({
       title,
       content,
@@ -24,7 +30,7 @@ const createAnnouncement = async (req, res, next) => {
     });
     
     // Broadcast real-time announcement
-    if (req.io) {
+    if (req.io && announcement.isPublished) {
       req.io.emit('newAnnouncement', { announcement });
     }
     
@@ -51,7 +57,7 @@ const getAllAnnouncements = async (req, res, next) => {
       query.priority = req.query.priority;
     }
     
-    if (req.user && (req.user.role === 'admin' || req.user.role === 'organizer')) {
+    if (req.user?.role === 'admin' || (typeof query.eventId === 'string' && await mayPublish(req.user, query.eventId))) {
       if (req.query.isPublished !== undefined) {
         query.isPublished = req.query.isPublished === 'true';
       }
@@ -84,7 +90,7 @@ const getAnnouncementById = async (req, res, next) => {
     }
     
     if (!announcement.isPublished && 
-        (!req.user || (req.user.role !== 'admin' && req.user.role !== 'organizer'))) {
+        !(await mayPublish(req.user, announcement.eventId))) {
       return res.status(403).json({
         success: false,
         message: 'Not authorized to access this announcement'
@@ -112,7 +118,7 @@ const updateAnnouncement = async (req, res, next) => {
       });
     }
     
-    if (announcement.createdBy.toString() !== req.user.id.toString() && req.user.role !== 'admin') {
+    if (req.user.role !== 'admin' && !(await mayPublish(req.user, announcement.eventId))) {
       return res.status(403).json({
         success: false,
         message: 'Not authorized to update this announcement'
@@ -121,11 +127,12 @@ const updateAnnouncement = async (req, res, next) => {
     
     announcement = await Announcement.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      { $set: Object.fromEntries(['title', 'content', 'priority', 'isPublished']
+        .filter(key => req.body[key] !== undefined).map(key => [key, req.body[key]])) },
       { new: true, runValidators: true }
     );
     
-    if (req.io) {
+    if (req.io && announcement.isPublished) {
       req.io.emit('updateAnnouncement', { announcement });
     }
     
@@ -151,7 +158,7 @@ const deleteAnnouncement = async (req, res, next) => {
       });
     }
     
-    if (announcement.createdBy.toString() !== req.user.id.toString() && req.user.role !== 'admin') {
+    if (req.user.role !== 'admin' && !(await mayPublish(req.user, announcement.eventId))) {
       return res.status(403).json({
         success: false,
         message: 'Not authorized to delete this announcement'
@@ -182,7 +189,7 @@ const getAnnouncementsByEvent = async (req, res, next) => {
       isPublished: true
     };
     
-    if (req.user && (req.user.role === 'admin' || req.user.role === 'organizer')) {
+    if (req.user?.role === 'admin' || (typeof query.eventId === 'string' && await mayPublish(req.user, query.eventId))) {
       delete query.isPublished;
     }
     

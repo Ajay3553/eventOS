@@ -34,18 +34,17 @@ const EventDetailPage = () => {
   const [showRegistrationForm, setShowRegistrationForm] = useState(false);
 
   const currentUserId = user?.id || user?._id;
-  const isOrganizerOrAdmin = user && (user.role === 'organizer' || user.role === 'admin');
   const isEventCreator = event && user && (event.createdBy === currentUserId || user.role === 'admin');
 
-  const fetchParticipants = async () => {
-    if (!user || !eventId) return;
+  const fetchParticipants = async (details) => {
     try {
-      const participantsData = await eventService.getEventParticipants(eventId);
-      const list = Array.isArray(participantsData)
-        ? participantsData
-        : participantsData?.data || [];
-      setParticipants(list);
-      setIsRegistered(list.some((p) => p.userId === currentUserId));
+      const current = details || await eventService.getEventById(eventId);
+      setEvent(current);
+      setIsRegistered(current.isRegistered);
+      if (current.createdBy === currentUserId || user?.role === 'admin') {
+        const roster = await eventService.getEventParticipants(eventId);
+        setParticipants(roster?.data || roster || []);
+      }
     } catch {
       setParticipants([]);
     }
@@ -60,8 +59,7 @@ const EventDetailPage = () => {
         return;
       }
       const eventData = await eventService.getEventById(eventId);
-      setEvent(eventData);
-      await fetchParticipants();
+      await fetchParticipants(eventData);
     } catch {
       setError('Failed to load event details. Please try again later.');
     } finally {
@@ -90,7 +88,7 @@ const EventDetailPage = () => {
       navigate('/login', { state: { from: `/events/${eventId}` } });
       return;
     }
-    if (user.role === 'admin' || user.role === 'organizer') return;
+    if (event.createdBy === currentUserId) return;
     setShowRegistrationForm(true);
   };
 
@@ -146,7 +144,7 @@ const EventDetailPage = () => {
     );
   }
 
-  const isFull = participants.length >= (event.capacity || 0);
+  const isFull = event.participantCount >= (event.capacity || 0);
   const isCancelled = event.status === 'cancelled';
 
   return (
@@ -186,6 +184,9 @@ const EventDetailPage = () => {
                   </span>
                 )}
               </div>
+              <span className="inline-block rounded-full bg-white/95 px-3 py-1 mb-3 text-xs font-bold text-indigo-800">
+                {event.createdBy === currentUserId ? 'Organizer' : isRegistered ? 'Registered participant' : 'Participant'}
+              </span>
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
                 {event.title}
               </h1>
@@ -296,7 +297,7 @@ const EventDetailPage = () => {
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Capacity</p>
                 <p className="font-medium text-slate-800 tabular-nums">
-                  {participants.length} / {event.capacity} registered
+                  {event.participantCount} / {event.capacity} registered
                 </p>
               </div>
             </div>
@@ -311,7 +312,7 @@ const EventDetailPage = () => {
       )}
 
       {/* Participant Registration */}
-      {!isOrganizerOrAdmin && (
+      {event.createdBy !== currentUserId && (
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h3 className="font-display text-lg font-bold text-slate-900">Event Registration</h3>
@@ -361,7 +362,7 @@ const EventDetailPage = () => {
       )}
 
       {/* Participants list for organizers/admins */}
-      {isOrganizerOrAdmin && (
+      {isEventCreator && (
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
           <h3 className="font-display text-lg font-bold text-slate-900">
             Registered Participants ({participants.length})
@@ -392,7 +393,7 @@ const EventDetailPage = () => {
       )}
 
       {/* Event Announcements */}
-      <EventAnnouncements eventId={eventId} eventTitle={event?.title} />
+      <EventAnnouncements canModify={Boolean(isEventCreator)} eventId={eventId} eventTitle={event?.title} />
     </div>
   );
 };

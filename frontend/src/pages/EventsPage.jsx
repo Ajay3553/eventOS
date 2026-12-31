@@ -68,11 +68,12 @@ const EventsPage = () => {
     const eventEnd = new Date(event.endDate || event.date);
     const now = new Date();
     if (timeFilter === 'upcoming') return eventEnd >= now;
+    if (timeFilter === 'joined') return event.isRegistered;
     if (timeFilter === 'past') return eventEnd < now;
     return true;
   });
 
-  const canCreateEvent = user && (user.role === 'organizer' || user.role === 'admin');
+  const canCreateEvent = Boolean(user);
 
   return (
     <div className="space-y-6">
@@ -153,12 +154,13 @@ const EventsPage = () => {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <SlidersHorizontal className="w-4 h-4 text-slate-400" />
-            {['all', 'upcoming', 'past'].map((tab) => (
+            {['all', 'upcoming', 'past', 'joined'].map((tab) => (
               <button
                 key={tab}
                 type="button"
+                aria-pressed={timeFilter === tab}
                 onClick={() => setTimeFilter(tab)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold capitalize transition ${
                   timeFilter === tab
